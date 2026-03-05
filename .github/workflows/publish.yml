@@ -1,0 +1,12 @@
+name: Build and Release
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm install
+      - name: Build Library
+        run: npm run build
+      # 여기서 npm publish를 하거나 build 폴더를 아티팩트로 저장할 수 있습니다.

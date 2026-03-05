@@ -1,0 +1,38 @@
+{
+  "name": "canvas-core",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/canvas-core.js",
+  "module": "dist/canvas-core.js",
+  "scripts": {
+    "asbuild:debug": "asc assembly/index.ts --target debug",
+    "asbuild:release": "asc assembly/index.ts --target release",
+    "build": "npm run asbuild:release && rollup -c",
+    "test": "node tests/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fatchoi3/canvas-core.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/fatchoi3/canvas-core/issues"
+  },
+  "homepage": "https://github.com/fatchoi3/canvas-core#readme",
+  "devDependencies": {
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@rollup/plugin-wasm": "^6.2.2",
+    "assemblyscript": "^0.28.9",
+    "rollup": "^4.59.0",
+    "tslib": "^2.8.1"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/canvas-core.js",
+      "types": "./dist/index.d.ts"
+    }
+  }
+}
