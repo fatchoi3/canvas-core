@@ -25,65 +25,100 @@ function __awaiter(thisArg, _arguments, P, generator) {
     });
 }
 
-function __generator(thisArg, body) {
-    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
-    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
-    function verb(n) { return function (v) { return step([n, v]); }; }
-    function step(op) {
-        if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
-            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-            if (y = 0, t) op = [op[0] & 2, t.value];
-            switch (op[0]) {
-                case 0: case 1: t = op; break;
-                case 4: _.label++; return { value: op[1], done: false };
-                case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
-                default:
-                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
-                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
-                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
-                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
-                    if (t[2]) _.ops.pop();
-                    _.trys.pop(); continue;
-            }
-            op = body.call(thisArg, _);
-        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
-        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
-    }
-}
-
 typeof SuppressedError === "function" ? SuppressedError : function (error, suppressed, message) {
     var e = new Error(message);
     return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
 };
 
-async function instantiate(module, imports = {}) {
-  const { exports: exports$1 } = await WebAssembly.instantiate(module, imports);
-  return exports$1;
-}
-const {
-  memory,
-  calculateNextPosition,
-} = await (async url => instantiate(
-  await (async () => {
-    const isNodeOrBun = typeof process != "undefined" && process.versions != null && (process.versions.node != null || process.versions.bun != null);
-    if (isNodeOrBun) { return globalThis.WebAssembly.compile(await (await import('node:fs/promises')).readFile(url)); }
-    else { return await globalThis.WebAssembly.compileStreaming(globalThis.fetch(url)); }
-  })(), {
+function _loadWasmModule (sync, filepath, src, imports) {
+  function _instantiateOrCompile(source, imports, stream) {
+    var instantiateFunc = WebAssembly.instantiate;
+    var compileFunc = WebAssembly.compile;
+
+    if (imports) {
+      return instantiateFunc(source, imports)
+    } else {
+      return compileFunc(source)
+    }
   }
-))(new URL("release.wasm", import.meta.url));
+
+  
+var buf = null;
+var isNode = typeof process !== 'undefined' && process.versions != null && process.versions.node != null;
+
+if (isNode) {
+  
+buf = Buffer.from(src, 'base64');
+
+} else {
+  
+var raw = globalThis.atob(src);
+var rawLength = raw.length;
+buf = new Uint8Array(new ArrayBuffer(rawLength));
+for(var i = 0; i < rawLength; i++) {
+   buf[i] = raw.charCodeAt(i);
+}
+
+}
+
+
+  {
+    return _instantiateOrCompile(buf, imports)
+  }
+}
+
+function wasmModule(imports){return _loadWasmModule(0, null, 'AGFzbQEAAAABDgJgAX0BfWAEfX19fQF9AwMCAAEFAwEAAAcpAwtnZXRHcmlkU3RlcAAADnVwZGF0ZVBvc2l0aW9uAAEGbWVtb3J5AgAKMAIKACAAQwAAoEGVCyMAIAAgAZIiASADk0MAAAAAXSABIAOSIAJecgRAIAAPCyABCwAkEHNvdXJjZU1hcHBpbmdVUkwSLi9yZWxlYXNlLndhc20ubWFw', imports)}
 
 function initEngine() {
-    return __awaiter(this, void 0, void 0, function () {
-        return __generator(this, function (_a) {
-            // bindings: esm 옵션 덕분에 별도의 instantiate 과정 없이 
-            // 내부의 함수들을 바로 사용할 수 있는 상태로 가져옵니다.
-            return [2 /*return*/, {
-                    getNextPos: calculateNextPosition,
-                    // 추가한 다른 함수들도 engine.함수명 으로 접근 가능합니다.
-                }];
-        });
+    return __awaiter(this, void 0, void 0, function* () {
+        // 2. WASM 인스턴스 초기화 (네트워크 fetch 없이 즉시 로드)
+        const result = yield wasmModule({});
+        // 환경에 따라 result 자체가 인스턴스일 수도, { instance } 형태일 수도 있음
+        const instance = result.instance || result;
+        const exports$1 = instance.exports;
+        return {
+            // 1. 격자 그리기 로직 내장
+            renderGrid: (ctx, width, height) => {
+                // wasmEngine 대신 exports에서 직접 함수 호출
+                const step = exports$1.getGridStep(width);
+                ctx.strokeStyle = '#f0f0f0';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= width; i += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, height);
+                    ctx.stroke();
+                }
+                for (let i = 0; i <= height; i += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, i);
+                    ctx.lineTo(width, i);
+                    ctx.stroke();
+                }
+            },
+            // 2. 모든 도형을 한 번에 업데이트하고 그리기
+            renderShapes: (ctx, shapes, width) => {
+                return shapes.map(s => {
+                    // 벽 충돌 로직
+                    let newVelocity = s.velocity;
+                    if (s.x + 20 >= width || s.x <= 20)
+                        newVelocity *= -1;
+                    // exports에서 updatePosition 호출
+                    const nextX = exports$1.updatePosition(s.x, newVelocity, width, 20);
+                    // 그리기
+                    ctx.fillStyle = s.type === 'circle' ? '#61dafb' : '#ff7675';
+                    if (s.type === 'circle') {
+                        ctx.beginPath();
+                        ctx.arc(nextX, s.y, 20, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    else {
+                        ctx.fillRect(nextX - 20, s.y - 20, 40, 40);
+                    }
+                    return Object.assign(Object.assign({}, s), { x: nextX, velocity: newVelocity });
+                });
+            }
+        };
     });
 }
 
